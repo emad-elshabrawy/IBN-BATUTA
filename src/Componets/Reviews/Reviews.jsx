@@ -61,7 +61,7 @@ const Reviews = () => {
               onClick={() => handleClick(1)}
             />
             <OtherReviewsHead
-              name="Omar"
+              name="Jacklin"
               job="UX Designer"
               image="/images/person3.png"
               onClick={() => handleClick(2)}

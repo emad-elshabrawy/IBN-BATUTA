@@ -10,7 +10,8 @@ function PayForm({ bookingInfo }) {
     cardHolder: "",
     expiryDate: "",
     cvc: "",
-    bookingDate: "", // new field
+    bookingDate: "", 
+    bookingTime: "", // new field
     saveCard: false,
   });
 
@@ -71,13 +72,17 @@ function PayForm({ bookingInfo }) {
     } else {
       const today = new Date();
       const bookingDate = new Date(formData.bookingDate);
-      // Normalize time parts to ignore time of day
       today.setHours(0, 0, 0, 0);
       bookingDate.setHours(0, 0, 0, 0);
 
       if (bookingDate < today) {
         newErrors.bookingDate = "Booking date cannot be in the past";
       }
+    }
+
+    // Validate bookingTime
+    if (!formData.bookingTime) {
+      newErrors.bookingTime = "Please select a booking time";
     }
 
     setErrors(newErrors);
@@ -91,12 +96,15 @@ function PayForm({ bookingInfo }) {
         `Payment method "${method}" selected and card details valid!`
       );
       const historyEntry = {
+        id: Date.now().toString(), // unique id
         image: bookingInfo.image,
         category: bookingInfo.category,
         totalPrice: bookingInfo.totalPrice,
         name: bookingInfo.name,
         bookingDate: formData.bookingDate,
+        bookingTime: formData.bookingTime,
         timestamp: new Date().toISOString(),
+        status: "Confirmed" // active booking status
       };
 
       addHistoryToCurrentUser(historyEntry);
@@ -226,20 +234,35 @@ function PayForm({ bookingInfo }) {
           </div>
         </div>
 
-        {/* New Booking Date Input */}
-        <div className="mb-3">
-          <label className={styles.label}>Booking Date</label>
-          <input
-            type="date"
-            name="bookingDate"
-            value={formData.bookingDate}
-            onChange={handleChange}
-            className={styles.input}
-            min={new Date().toISOString().split("T")[0]} // disable past dates
-          />
-          {errors.bookingDate && (
-            <small className="text-danger">{errors.bookingDate}</small>
-          )}
+        {/* Booking Date & Time Container */}
+        <div className="d-flex justify-content-between mb-4 flex-wrap flex-md-nowrap gap-3">
+          <div className="w-100">
+            <label className={styles.label}>Booking Date</label>
+            <input
+              type="date"
+              name="bookingDate"
+              value={formData.bookingDate}
+              onChange={handleChange}
+              className={styles.input}
+              min={new Date().toISOString().split("T")[0]}
+            />
+            {errors.bookingDate && (
+              <small className="text-danger">{errors.bookingDate}</small>
+            )}
+          </div>
+          <div className="w-100">
+            <label className={styles.label}>Booking Time</label>
+            <input
+              type="time"
+              name="bookingTime"
+              value={formData.bookingTime}
+              onChange={handleChange}
+              className={styles.input}
+            />
+            {errors.bookingTime && (
+              <small className="text-danger">{errors.bookingTime}</small>
+            )}
+          </div>
         </div>
 
         <button type="submit" className={`btn ${styles.confirmBtn}`}>

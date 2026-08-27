@@ -54,9 +54,9 @@ export default function Hero() {
       const category = categoriesData[randomCatIndex];
       const geoCategory = category.geoCategory;
 
-      // Fetch places near location in this category (500km radius)
+      // Fetch places near location in this category (30km radius)
       const geoRes = await axios.get(
-        `https://api.geoapify.com/v2/places?categories=${geoCategory}&filter=circle:${location.lon},${location.lat},500000&limit=10&apiKey=${GEOAPIFY_KEY}`
+        `https://api.geoapify.com/v2/places?categories=${geoCategory}&filter=circle:${location.lon},${location.lat},30000&limit=10&apiKey=${GEOAPIFY_KEY}`
       );
 
       const places = geoRes.data.features;
@@ -183,7 +183,7 @@ export default function Hero() {
               onClick={handleClick}
               disabled={animating}
             >
-              {animating ? "Activating..." : "3la-fe!n"}
+              {animating ? "Activating..." : "Surprise me"}
 
               {/* Neon scan line */}
               {animating && (

@@ -1,15 +1,60 @@
+import { useEffect } from "react";
 import { useFormik } from "formik";
 import { useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
 import toast from "react-hot-toast";
+import axios from "axios";
 
 import Style from "./Sign.module.css";
 import InputBox from "../../Componets/Forms/InputBox";
 import { getUsers, setCurrentUser } from "../../Componets/Forms/Storage";
+import { GOOGLE_CLIENT_ID } from "../../config";
 
 function SignIn() {
   const navigate = useNavigate();
+
+  const handleGoogleCredentialResponse = async (response) => {
+    try {
+      const idToken = response.credential;
+      const apiRes = await axios.post("http://3lafin.runasp.net/api/auth/google", {
+        idToken: idToken
+      });
+
+      const userObj = {
+        email: apiRes.data.email || "google-user@gmail.com",
+        id: apiRes.data.id || apiRes.data.visitorId || "dummy-google-id",
+        token: apiRes.data.token || apiRes.data.accessToken || "",
+        src: apiRes.data.imageUrl || "/profile/deafult.jpg",
+      };
+      setCurrentUser(userObj);
+
+      toast.success("Signed in with Google successfully!", {
+        position: "bottom-center",
+        duration: 1500,
+      });
+      navigate("/");
+    } catch (error) {
+      console.error("Google signin API error:", error);
+      toast.error("Google Sign-In failed.", {
+        position: "bottom-center",
+        duration: 1500,
+      });
+    }
+  };
+
+  useEffect(() => {
+    if (window.google) {
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleGoogleCredentialResponse
+      });
+      window.google.accounts.id.renderButton(
+        document.getElementById("googleBtnContainer"),
+        { theme: "outline", size: "large", width: 280 }
+      );
+    }
+  }, []);
 
   const formik = useFormik({
     initialValues: {
@@ -17,25 +62,50 @@ function SignIn() {
       password: "",
     },
 
-    onSubmit: (values) => {
-      const users = getUsers();
+    onSubmit: async (values) => {
+      try {
+        const response = await axios.post("http://3lafin.runasp.net/api/auth/signin", {
+          email: values.email,
+          password: values.password,
+        });
 
-      const found = users.find(
-        (u) => u.email === values.email && u.password === values.password
-      );
+        // Backend login success
+        const userObj = {
+          email: values.email,
+          id: response.data.id || response.data.visitorId || "dummy-id",
+          token: response.data.token || response.data.accessToken || "",
+          src: "/profile/deafult.jpg",
+        };
+        setCurrentUser(userObj);
 
-      if (found) {
-        setCurrentUser(found);
         toast.success("Signed in successfully!", {
           position: "bottom-center",
           duration: 1500,
         });
         navigate("/");
-      } else {
-        toast.error("Invalid email or password.", {
-          position: "bottom-center",
-          duration: 1500,
-        });
+      } catch (error) {
+        console.error("Login API error:", error);
+        
+        // Fallback to local storage verification if backend fails/is offline
+        const users = getUsers();
+        const found = users.find(
+          (u) => u.email === values.email && u.password === values.password
+        );
+
+        if (found) {
+          setCurrentUser(found);
+          toast.success("Signed in successfully (local backup)!", {
+            position: "bottom-center",
+            duration: 1500,
+          });
+          navigate("/");
+        } else {
+          const errMsg = error.response?.data?.message || "Invalid email or password.";
+          toast.error(errMsg, {
+            position: "bottom-center",
+            duration: 1500,
+          });
+        }
       }
     },
   });
@@ -65,17 +135,8 @@ function SignIn() {
             <h2 className="mb-4">Sign In</h2>
             <p className="text-secondary mb-5">Use your email and password</p>
 
-            <div
-              className={`buttons gap-3 d-flex justify-content-evenly mb-5 ${Style.buttons}`}
-            >
-              <button className="d-flex btn-white align-items-center">
-                <img className={Style.icon} src="/google.png" />
-                <span>Google</span>
-              </button>
-              <button className="d-flex align-items-center">
-                <img className={Style.icon} src="/Apple.png" />
-                <span>Apple ID</span>
-              </button>
+            <div className="d-flex justify-content-center mb-5">
+              <div id="googleBtnContainer"></div>
             </div>
 
             <form onSubmit={formik.handleSubmit}>

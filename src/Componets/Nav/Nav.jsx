@@ -120,7 +120,7 @@ const Nav = () => {
           categories
         )}&text=${encodeURIComponent(
           query
-        )}&filter=circle:${lon},${lat},500000&limit=200&apiKey=${GEOAPIFY_KEY}`
+        )}&filter=circle:${lon},${lat},30000&limit=200&apiKey=${GEOAPIFY_KEY}`
       );
 
       const places = placesRes.data.features || [];
@@ -202,7 +202,7 @@ const Nav = () => {
                 className="rounded-circle me-3"
                 style={{ width: "50px", height: "50px" }}
               />
-              <span className={styles["navbar-title"]}>3lafe!n</span>
+              <span className={styles["navbar-title"]}>IBN BATOTAH </span>
             </div>
           </Link>
 

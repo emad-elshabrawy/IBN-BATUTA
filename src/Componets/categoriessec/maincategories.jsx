@@ -38,13 +38,55 @@ function MainCategories() {
     };
 
     const loadImages = async () => {
-      const updated = await Promise.all(
-        categoriesData.map(async (category) => {
-          const image = await fetchImage(category.title);
-          return { ...category, image };
-        })
-      );
-      setCategoriesWithImages(updated);
+      try {
+        const res = await axios.get("http://3lafin.runasp.net/api/categories");
+        const apiCats = res.data;
+
+        let mergedCategories = [];
+
+        if (apiCats && Array.isArray(apiCats) && apiCats.length > 0) {
+          // Map backend categories
+          const backendMapped = apiCats.map((cat) => {
+            const mappedId = cat.name.toLowerCase() === "resturant" ? "restaurant" : cat.name.toLowerCase();
+            return {
+              id: mappedId,
+              title: cat.name,
+              description: cat.description || `Explore top-rated ${cat.name} near you.`,
+              geoCategory: cat.name.toLowerCase() === "resturant" ? "catering.restaurant" : "catering.hotel",
+              path: `/categories/${mappedId}`,
+            };
+          });
+
+          // Filter out local categories that are already represented on the backend
+          const uniqueLocal = categoriesData.filter((local) => {
+            return !backendMapped.some(
+              (b) => b.title.toLowerCase() === local.title.toLowerCase() || b.id === local.id
+            );
+          });
+
+          mergedCategories = [...backendMapped, ...uniqueLocal];
+        } else {
+          mergedCategories = categoriesData;
+        }
+
+        // Fetch images for all merged categories
+        const updated = await Promise.all(
+          mergedCategories.map(async (category) => {
+            const image = await fetchImage(category.title);
+            return { ...category, image };
+          })
+        );
+        setCategoriesWithImages(updated);
+      } catch (err) {
+        console.error("API error, using local fallback categories:", err);
+        const updated = await Promise.all(
+          categoriesData.map(async (category) => {
+            const image = await fetchImage(category.title);
+            return { ...category, image };
+          })
+        );
+        setCategoriesWithImages(updated);
+      }
     };
 
     loadImages();

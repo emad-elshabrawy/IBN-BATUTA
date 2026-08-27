@@ -36,7 +36,11 @@ function getDistanceFromLatLonInKm(lat1, lon1, lat2, lon2) {
 
 export default function RestaurantPage() {
   const { id } = useParams();
-  const category = categoriesData.find((cat) => String(cat.id) === id);
+  const category = categoriesData.find((cat) => String(cat.id) === id) || {
+    title: id === "1" || id === 1 ? "Restaurants" : id === "2" || id === 2 ? "Hotels" : "Places",
+    description: "Explore top-rated places near you.",
+    geoCategory: id === "1" || id === 1 ? "catering.restaurant" : "catering.hotel"
+  };
   const { title, description, geoCategory } = category;
 
   const [restaurants, setRestaurants] = useState([]);
@@ -60,15 +64,90 @@ export default function RestaurantPage() {
       setLoading(true);
 
       try {
-        const geoRes = await axios.get(
-          `https://api.geoapify.com/v2/places?categories=${geoCategory}&filter=circle:${location.lon},${location.lat},500000&limit=24&apiKey=${GEOAPIFY_KEY}`
+        let backendPlaces = [];
+        let geoResults = [];
+
+        // 1. Fetch from Swagger backend if category matches
+        try {
+          const catNum = id === "restaurant" ? 1 : id === "hotel" || id === "cafe" ? 2 : parseInt(id);
+          const backendRes = await axios.get("http://3lafin.runasp.net/api/places", {
+            params: {
+              CategoryId: isNaN(catNum) ? 999 : catNum, // Avoid query defaulting if page has non-numeric category id
+              UserLat: location.lat,
+              UserLon: location.lon
+            }
+          });
+          if (backendRes.data && Array.isArray(backendRes.data)) {
+            backendPlaces = backendRes.data;
+          }
+        } catch (e) {
+          console.warn("Backend places fetch failed:", e);
+        }
+
+        // 2. Fetch from Geoapify for local places
+        try {
+          const geoRes = await axios.get(
+            `https://api.geoapify.com/v2/places?categories=${geoCategory}&filter=circle:${location.lon},${location.lat},30000&limit=24&apiKey=${GEOAPIFY_KEY}`
+          );
+          if (geoRes.data && geoRes.data.features) {
+            geoResults = geoRes.data.features;
+          }
+        } catch (error) {
+          console.error("Error fetching data from Geoapify:", error);
+        }
+
+        // 3. Map backend results
+        const mappedBackend = await Promise.all(
+          backendPlaces.map(async (place) => {
+            const distance = getDistanceFromLatLonInKm(
+              location.lat,
+              location.lon,
+              place.latitude || location.lat,
+              place.longitude || location.lon
+            ).toFixed(2);
+
+            const query = `${place.name} travel`;
+            let image = place.mainImageUrl || "/background.png";
+
+            if (!place.mainImageUrl) {
+              try {
+                const imgRes = await axios.get(
+                  `https://api.unsplash.com/search/photos?query=${encodeURIComponent(
+                    query
+                  )}&per_page=5&client_id=${UNSPLASH_ACCESS_KEY}`
+                );
+                const imgResults = imgRes.data.results;
+                if (imgResults.length > 0) {
+                  const randomIndex = Math.floor(Math.random() * imgResults.length);
+                  image = imgResults[randomIndex]?.urls?.small || "/background.png";
+                }
+              } catch (err) {
+                console.warn("Unsplash fetch failed for place image.");
+              }
+            }
+
+            return {
+              name: place.name || "Unnamed Place",
+              location: `${distance} km away (Featured)`,
+              distance: parseFloat(distance),
+              rating: place.rate || parseFloat((Math.random() * 2 + 3).toFixed(1)),
+              visitors: place.totalReviews || Math.floor(Math.random() * 1000) + 100,
+              image,
+              category,
+              address: place.description || "Featured destination details",
+              city: "Featured",
+              state: "",
+              country: "",
+              postcode: "",
+              coordinates: { lat: place.latitude || location.lat, lon: place.longitude || location.lon },
+            };
+          })
         );
 
-        const results = geoRes.data.features;
-
-        const mappedData = await Promise.all(
-          results.map(async (place) => {
-            const name = place.properties.name || "Unnamed Restaurant";
+        // 4. Map Geoapify results
+        const mappedGeo = await Promise.all(
+          geoResults.map(async (place) => {
+            const name = place.properties.name || "Unnamed Place";
             const city = place.properties.city || "";
             const address = place.properties.address_line1 || "No address";
             const country = place.properties.country || "";
@@ -85,21 +164,8 @@ export default function RestaurantPage() {
               restLon
             ).toFixed(2);
 
-            const randomWords = [
-              "view",
-              "landscape",
-              "tourism",
-              "travel",
-              "scenery",
-              "destination",
-              "adventure",
-              "city",
-              "nature",
-              "explore",
-            ];
-
-            const randomWord =
-              randomWords[Math.floor(Math.random() * randomWords.length)];
+            const randomWords = ["view", "landscape", "scenery", "explore"];
+            const randomWord = randomWords[Math.floor(Math.random() * randomWords.length)];
             const query = `${city} ${title} ${randomWord}`;
 
             let image = "/background.png";
@@ -111,53 +177,47 @@ export default function RestaurantPage() {
                 )}&per_page=5&client_id=${UNSPLASH_ACCESS_KEY}`
               );
 
-              const results = imgRes.data.results;
-              if (results.length > 0) {
-                const randomIndex = Math.floor(Math.random() * results.length);
-                image = results[randomIndex]?.urls?.small || "/background.png";
-
+              const imgResults = imgRes.data.results;
+              if (imgResults.length > 0) {
+                const randomIndex = Math.floor(Math.random() * imgResults.length);
+                const imgData = imgResults[randomIndex];
                 image = imgData?.urls?.small || "/background.png";
-                imageDetails = {
-                  id: imgData.id,
-                  description:
-                    imgData.description || imgData.alt_description || "",
-                  urls: imgData.urls, // full, raw, regular, small, thumb
-                  photographer: imgData.user?.name || "Unknown",
-                  photographerProfile: imgData.user?.links?.html || "",
-                };
               }
             } catch (err) {
               console.warn("Unsplash fetch failed, using fallback.");
             }
 
             return {
-              name, //
-              location: `${distance} km away`, //
-              distance: parseFloat(distance), //
-              rating: parseFloat((Math.random() * 2 + 3).toFixed(1)), //
-              visitors: Math.floor(Math.random() * 1000) + 100, //
+              name,
+              location: `${distance} km away`,
+              distance: parseFloat(distance),
+              rating: parseFloat((Math.random() * 2 + 3).toFixed(1)),
+              visitors: Math.floor(Math.random() * 1000) + 100,
               image,
-              category, //
-              address, //
-              city, //
+              category,
+              address,
+              city,
               state,
-              country, //
-              postcode, //
+              country,
+              postcode,
               coordinates: { lat: restLat, lon: restLon },
             };
           })
         );
 
-        const finalData =
-          mappedData.length === 0
-            ? new Array(24).fill(null).map(() => fallbackData)
-            : mappedData;
+        // 5. Merge lists (featured backend places first)
+        const finalData = [...mappedBackend, ...mappedGeo];
 
-        setRestaurants(finalData);
-        setOriginalRestaurants(finalData);
+        const outputData =
+          finalData.length === 0
+            ? new Array(24).fill(null).map(() => fallbackData)
+            : finalData;
+
+        setRestaurants(outputData);
+        setOriginalRestaurants(outputData);
         setFilter("Default");
       } catch (error) {
-        console.error("Error fetching data from Geoapify:", error);
+        console.error("Error fetching data:", error);
         const fallback = new Array(24).fill(null).map(() => fallbackData);
         setRestaurants(fallback);
         setOriginalRestaurants(fallback);

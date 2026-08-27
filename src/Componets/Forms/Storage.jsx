@@ -115,3 +115,20 @@ export const addHistoryToCurrentUser = (historyItem) => {
 
   localStorage.setItem("users", JSON.stringify(updatedUsers));
 };
+
+export const updateHistoryInCurrentUser = (updatedHistory) => {
+  const currentUser = getCurrentUser();
+  if (!currentUser) {
+    console.warn("No current user set");
+    return;
+  }
+
+  currentUser.history = updatedHistory;
+  setCurrentUser(currentUser);
+
+  const users = getUsers();
+  const updatedUsers = users.map((user) =>
+    user.id === currentUser.id ? currentUser : user
+  );
+  localStorage.setItem("users", JSON.stringify(updatedUsers));
+};

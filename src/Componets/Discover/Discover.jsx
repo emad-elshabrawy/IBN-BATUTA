@@ -26,12 +26,12 @@ const HeroSection = () => {
         <h1 className={Style.heading}>
           Discover Our Magical Button
           <br />
-          3la Fe!n
+          IBN BATOTAH 
         </h1>
         <p className={Style.description}>
           Discover exciting activities, events, and destinations with just one
-          click. Whether you're craving adventure, culture, or family fun — 3la
-          Fe!n connects you with experiences that match your interests, all in
+          click. Whether you're craving adventure, culture, or family fun — IBN 
+          BATOTAH connects you with experiences that match your interests, all in
           one magical button.
         </p>
 

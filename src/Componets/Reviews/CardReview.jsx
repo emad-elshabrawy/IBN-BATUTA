@@ -20,7 +20,7 @@ const CardReview = ({ count, setCount }) => {
       description="Thanks to 3la Fe!n, I discovered local adventures I never knew existed. It completely changed how I spend my weekends!"
     />,
     <CurrentReviewHead
-      name="Omar"
+      name="Jacklin"
       job="UX Designer"
       image="/images/person3.png"
       description="One click and I had a list of cool things to do. Super helpful when I have no idea what I’m in the mood for."

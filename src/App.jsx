@@ -6,6 +6,7 @@ import { RouterProvider } from "react-router-dom";
 import { router } from "./routes";
 import { useEffect } from "react";
 import { useLocation } from "./Context/UserContext.jsx";
+import AIAssistant from "./Componets/AIAssistant/AIAssistant";
 
 function App() {
   const { location, setLocation } = useLocation();
@@ -30,6 +31,7 @@ function App() {
       <div>
         <Toaster />
         <RouterProvider router={router} />
+        <AIAssistant />
       </div>
     </>
   );

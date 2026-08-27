@@ -1,13 +1,15 @@
+import { useEffect, useState } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import { useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
 import toast from "react-hot-toast";
+import axios from "axios";
 import Style from "./Sign.module.css";
 import InputBox from "../../Componets/Forms/InputBox";
 import img from "../../../public/profile/deafult.jpg";
-import { useState } from "react";
+import { GOOGLE_CLIENT_ID } from "../../config";
 
 import {
   getUsers,
@@ -18,6 +20,48 @@ import {
 function SignUp() {
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
+
+  const handleGoogleCredentialResponse = async (response) => {
+    try {
+      const idToken = response.credential;
+      const apiRes = await axios.post("http://3lafin.runasp.net/api/auth/google", {
+        idToken: idToken
+      });
+
+      const userObj = {
+        email: apiRes.data.email || "google-user@gmail.com",
+        id: apiRes.data.id || apiRes.data.visitorId || "dummy-google-id",
+        token: apiRes.data.token || apiRes.data.accessToken || "",
+        src: apiRes.data.imageUrl || "/profile/deafult.jpg",
+      };
+      setCurrentUser(userObj);
+
+      toast.success("Signed in with Google successfully!", {
+        position: "bottom-center",
+        duration: 1500,
+      });
+      navigate("/");
+    } catch (error) {
+      console.error("Google signin API error:", error);
+      toast.error("Google Sign-In failed.", {
+        position: "bottom-center",
+        duration: 1500,
+      });
+    }
+  };
+
+  useEffect(() => {
+    if (window.google) {
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleGoogleCredentialResponse
+      });
+      window.google.accounts.id.renderButton(
+        document.getElementById("googleBtnContainer"),
+        { theme: "outline", size: "large", width: 280 }
+      );
+    }
+  }, []);
 
   const validationSchema = Yup.object({
     email: Yup.string().email("Invalid email").required("Email is required"),
@@ -34,32 +78,61 @@ function SignUp() {
       ),
   });
 
-  const handleRegister = (values) => {
-    const users = getUsers();
-    const alreadyExists = users.find((u) => u.email === values.email);
+  const handleRegister = async (values) => {
+    try {
+      const emailPrefix = values.email.split("@")[0];
+      await axios.post("http://3lafin.runasp.net/api/auth/signup", {
+        firstName: emailPrefix || "Explorer",
+        lastName: "Guest",
+        email: values.email,
+        password: values.password,
+      });
 
-    if (alreadyExists) {
-      toast.error("Email already registered!", {
+      // Save locally as well for backup
+      const newUser = {
+        email: values.email,
+        password: values.password,
+        src: img,
+      };
+      saveUser(newUser);
+      setCurrentUser(newUser);
+
+      toast.success("Account created successfully!", {
         position: "bottom-center",
         duration: 1500,
       });
-      return;
+
+      navigate("/");
+    } catch (error) {
+      console.error("Signup API error:", error);
+
+      // Backend fails/is offline: fallback completely to local register
+      const users = getUsers();
+      const alreadyExists = users.find((u) => u.email === values.email);
+
+      if (alreadyExists) {
+        toast.error("Email already registered!", {
+          position: "bottom-center",
+          duration: 1500,
+        });
+        return;
+      }
+
+      const newUser = {
+        email: values.email,
+        password: values.password,
+        src: img,
+      };
+      saveUser(newUser);
+      setCurrentUser(newUser);
+
+      toast.success("Account created locally (backend offline)!", {
+        position: "bottom-center",
+        duration: 1500,
+      });
+
+      navigate("/");
     }
-
-    const newUser = {
-      email: values.email,
-      password: values.password,
-      src: img,
-    };
-    saveUser(newUser);
-    setCurrentUser(newUser);
-
-    toast.success("Account created successfully!", {
-      position: "bottom-center",
-      duration: 1500,
-    });
-
-    navigate("/");
   };
 
   const formik = useFormik({
@@ -96,17 +169,8 @@ function SignUp() {
             <h2 className="mb-4">Sign Up</h2>
             <p className="text-secondary mb-5">Use your email and password</p>
 
-            <div
-              className={`buttons gap-4 d-flex justify-content-evenly mb-5 ${Style.buttons}`}
-            >
-              <button className="d-flex btn-white align-items-center">
-                <img className={Style.icon} src="/google.png" />
-                <span>Google</span>
-              </button>
-              <button className="d-flex align-items-center">
-                <img className={Style.icon} src="/Apple.png" />
-                <span>Apple ID</span>
-              </button>
+            <div className="d-flex justify-content-center mb-5">
+              <div id="googleBtnContainer"></div>
             </div>
 
             <form onSubmit={formik.handleSubmit}>

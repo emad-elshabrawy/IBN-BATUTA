@@ -37,7 +37,7 @@ export default function Footer() {
         <div className={`${Style.logoCol} ${Style.footerCol}`}>
           <div className={Style.logo}>
             <img src="/images/logo-icon.png" alt="Logo" />
-            <span>3la Fe!n</span>
+            <span>IBN BATOTAH </span>
           </div>
           <p>
             There are many variations of passages of available but it is the

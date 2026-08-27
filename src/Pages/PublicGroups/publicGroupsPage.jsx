@@ -9,15 +9,13 @@ function PublicGroupsPage(groups) {
   const navigate = useNavigate();
   const isUser = getCurrentUser();
 
-  const [groupsLength, setGroupsLength] = useState(
-    Math.ceil((groups?.groups?.length || 0) / 8)
-  );
+  const groupsLength = Math.ceil((groups?.groups?.length || 0) / 8);
   const [groupsBatch, setGroupsBatch] = useState([]);
   const [c, setC] = useState(8);
   const [direction, setDirection] = useState(0);
 
   const moveForward = () => {
-    if (c / 8 !== groupsLength) {
+    if (c / 8 < groupsLength) {
       setC(c + 8);
     }
   };
@@ -27,10 +25,6 @@ function PublicGroupsPage(groups) {
       setC(c - 8);
     }
   };
-
-  useEffect(() => {
-    setGroupsBatch((groups?.groups || []).slice(c - 8, c));
-  }, [c]);
 
   const cardVariants = {
     enter: (direction) => ({
@@ -68,7 +62,7 @@ function PublicGroupsPage(groups) {
     const currentBatch = (groups?.groups || []).slice(c - 8, c);
     preloadImages(currentBatch.map((g) => g.image));
     setGroupsBatch(currentBatch);
-  }, [c]);
+  }, [c, groups.groups]);
 
   return (
     <div style={{ width: "77%", height: "auto", margin: "auto" }}>
