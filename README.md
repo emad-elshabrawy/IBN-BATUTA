@@ -831,4 +831,4 @@ Discover. Explore. Connect. Travel Smarter.
 
 Built with React, Vite, modern web technologies, and AI-powered travel interaction.
 
-</div> ```
+</div>
